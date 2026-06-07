@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Augmented Hardware Test Engineering System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: #252b35;
+    --border2: #2e3645;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8edf5;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --card-r: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── GRID BACKGROUND ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .logo-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .nav {
+    padding: 12px 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 4px 12px 8px;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    margin: 1px 8px;
+    font-size: 13px;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .nav-item.active {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    border-color: rgba(0,212,255,0.2);
+  }
+
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .status-bar {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 6px var(--accent3);
+    flex-shrink: 0;
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* ─── MAIN ─── */
+  .main {
+    margin-left: 220px;
+    padding: 28px 32px;
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  /* ─── SECTION ─── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-tag {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .page-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-accent {
+    border-color: rgba(0,212,255,0.3);
+  }
+  .card-accent::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .card-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .card-body {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  /* ─── GRID LAYOUTS ─── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; }
+
+  /* ─── STAT CARDS ─── */
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stat-delta {
+    font-size: 11px;
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+  .delta-up { color: var(--accent3); }
+  .delta-dn { color: var(--danger); }
+
+  /* ─── BADGE ─── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  .badge-ok     { background: rgba(16,185,129,0.12); color: var(--accent3); border: 1px solid rgba(16,185,129,0.25); }
+  .badge-warn   { background: rgba(245,158,11,0.12); color: var(--accent4); border: 1px solid rgba(245,158,11,0.25); }
+  .badge-fail   { background: rgba(239,68,68,0.12);  color: var(--danger);  border: 1px solid rgba(239,68,68,0.25); }
+  .badge-info   { background: rgba(0,212,255,0.10);  color: var(--accent);  border: 1px solid rgba(0,212,255,0.2); }
+  .badge-purple { background: rgba(124,58,237,0.12); color: #a78bfa;        border: 1px solid rgba(124,58,237,0.25); }
+  .badge-dot    { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ─── TABLE ─── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .data-table th {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .data-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .mono { font-family: var(--mono); }
+
+  /* ─── CODE BLOCK ─── */
+  .code-block {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #c9d1d9;
+    overflow-x: auto;
+    position: relative;
+  }
+  .code-label {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .kw   { color: #ff7b72; }
+  .str  { color: #a5d6ff; }
+  .cm   { color: #8b949e; }
+  .fn   { color: #d2a8ff; }
+  .num  { color: #79c0ff; }
+  .var  { color: #ffa657; }
+
+  /* ─── TIMELINE ─── */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px; top: 6px; bottom: 6px;
+    width: 1px;
+    background: var(--border2);
+  }
+  .tl-item { position: relative; margin-bottom: 20px; }
+  .tl-dot {
+    position: absolute;
+    left: -21px; top: 4px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: var(--accent);
+  }
+  .tl-dot.warn { background: var(--accent4); }
+  .tl-dot.fail { background: var(--danger); }
+  .tl-dot.ok   { background: var(--accent3); }
+  .tl-time {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .tl-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .tl-body {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  /* ─── RISK METER ─── */
+  .risk-bar-wrap { margin-bottom: 12px; }
+  .risk-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .risk-name { color: var(--text2); }
+  .risk-val  { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+  .risk-bar {
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .risk-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: var(--sans);
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: rgba(0,212,255,0.12);
+    color: var(--accent);
+    border-color: rgba(0,212,255,0.25);
+  }
+  .btn-primary:hover {
+    background: rgba(0,212,255,0.2);
+    box-shadow: 0 0 12px rgba(0,212,255,0.15);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border-color: var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    color: var(--danger);
+    border-color: rgba(239,68,68,0.25);
+  }
+
+  /* ─── AI CHAT ─── */
+  .ai-message {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .ai-message.user {
+    background: rgba(0,212,255,0.06);
+    border-color: rgba(0,212,255,0.15);
+    margin-left: 40px;
+  }
+  .ai-message.assistant { margin-right: 40px; }
+  .ai-msg-role {
+    font-size: 10px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .ai-msg-role.user { color: var(--accent); }
+  .ai-msg-role.assistant { color: var(--accent3); }
+  .ai-msg-body {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .ai-input-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .ai-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .ai-input:focus { border-color: rgba(0,212,255,0.4); }
+  .ai-input::placeholder { color: var(--text3); }
+
+  /* ─── SIGNAL PILL ─── */
+  .signal-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .signal-pill:hover { border-color: var(--border2); }
+  .signal-indicator {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .signal-name { font-size: 13px; font-family: var(--mono); color: var(--text); }
+  .signal-meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .signal-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* ─── PROGRESS ─── */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .progress-label { color: var(--text2); width: 180px; flex-shrink: 0; }
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .progress-pct { font-family: var(--mono); color: var(--text3); width: 36px; text-align: right; font-size: 11px; }
+
+  /* ─── TOOL SURVEY CARD ─── */
+  .tool-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+  .tool-card:hover { border-color: var(--border2); }
+  .tool-card.recommended { border-color: rgba(0,212,255,0.3); }
+  .tool-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .tool-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .tool-vendor { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+  .tool-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .tool-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tool-tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+  .tool-score {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+  .score-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+
+  /* ─── SECTION DIVIDER ─── */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0 18px;
+  }
+  .divider-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    white-space: nowrap;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* ─── SPACERS ─── */
+  .mt8  { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt16 { margin-top: 16px; }
+  .mt20 { margin-top: 20px; }
+  .mt24 { margin-top: 24px; }
+  .mb8  { margin-bottom: 8px; }
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb20 { margin-bottom: 20px; }
+
+  /* ─── HIGHLIGHT ─── */
+  .highlight-box {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.65;
+    margin-bottom: 12px;
+  }
+  .highlight-warn {
+    background: rgba(245,158,11,0.05);
+    border-color: rgba(245,158,11,0.15);
+    border-left-color: var(--accent4);
+  }
+  .highlight-fail {
+    background: rgba(239,68,68,0.05);
+    border-color: rgba(239,68,68,0.15);
+    border-left-color: var(--danger);
+  }
+  .highlight-ok {
+    background: rgba(16,185,129,0.05);
+    border-color: rgba(16,185,129,0.15);
+    border-left-color: var(--accent3);
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-mark">// AI-TestEng</span>
+    <div class="logo-title">Hardware Test<br>Intelligence System</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="show('overview', this)">
+      <div class="nav-dot"></div> Project Overview
+    </div>
+    <div class="nav-item" onclick="show('survey', this)">
+      <div class="nav-dot"></div> Tool Survey
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">Deliverables</div>
+    <div class="nav-item" onclick="show('pilot', this)">
+      <div class="nav-dot"></div> Pilot Design
+    </div>
+    <div class="nav-item" onclick="show('testplan', this)">
+      <div class="nav-dot"></div> AI Test Plan
+    </div>
+    <div class="nav-item" onclick="show('signals', this)">
+      <div class="nav-dot"></div> Signal Analysis
+    </div>
+    <div class="nav-item" onclick="show('debug', this)">
+      <div class="nav-dot"></div> AI Debug Session
+    </div>
+    <div class="nav-item" onclick="show('report', this)">
+      <div class="nav-dot"></div> Process Report
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">Implementation</div>
+    <div class="nav-item" onclick="show('architecture', this)">
+      <div class="nav-dot"></div> Architecture
+    </div>
+    <div class="nav-item" onclick="show('code', this)">
+      <div class="nav-dot"></div> Python Codebase
+    </div>
+  </nav>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span>System operational</span>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════ MAIN ═══════════════════════════════ -->
+<main class="main">
+
+<!-- ───── SECTION: OVERVIEW ───── -->
+<section id="overview" class="section active">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">POI Project • VIT Chennai 2027</div>
+      <div class="page-title">AI-Augmented Card/Box-Level<br>Test Engineering</div>
+      <div class="page-sub">Agentic AI pipeline for test plan generation, execution, debugging and reporting</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-shrink:0">
+      <button class="btn btn-ghost">Export PDF</button>
+      <button class="btn btn-primary">▶ Run Demo</button>
+    </div>
+  </div>
+
+  <!-- Stat Row -->
+  <div class="grid-4 mb20">
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--accent)">5</div>
+      <div class="stat-label">Deliverables</div>
+      <div class="stat-delta delta-up">↑ All scoped</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--accent3)">3</div>
+      <div class="stat-label">AI Tools Selected</div>
+      <div class="stat-delta delta-up">↑ Pilot-ready</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--accent4)">24</div>
+      <div class="stat-label">Test Cases Generated</div>
+      <div class="stat-delta delta-up">↑ LLM-generated</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--danger)">3</div>
+      <div class="stat-label">Critical Failures Found</div>
+      <div class="stat-delta delta-dn">↓ Flagged by AI</div>
+    </div>
+  </div>
+
+  <!-- What This Is -->
+  <div class="grid-2 mb20">
+    <div class="card card-accent">
+      <div class="card-label">Project Objective</div>
+      <div class="card-title">What Are We Building?</div>
+      <div class="card-body">
+        An <strong style="color:var(--accent)">AI-powered test engineering co-pilot</strong> for hardware card/box-level validation. Engineers traditionally spend hours writing test procedures, manually interpreting oscilloscope traces, and filing debug reports by hand.
+        <br><br>
+        This system replaces that friction with an <strong style="color:var(--text)">agentic pipeline</strong> — upload a schematic, get a complete test plan, execute tests, and receive AI-interpreted results and a structured debug report automatically.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Technology Stack</div>
+      <div class="card-title">Core Components</div>
+      <div class="card-body" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">Language</span>
+          <span class="badge badge-info">Python 3.11</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">LLM Backend</span>
+          <span class="badge badge-info">Claude 3.5 / GPT-4o</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">RAG Engine</span>
+          <span class="badge badge-purple">LangChain + FAISS</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">Orchestration</span>
+          <span class="badge badge-purple">MCP + LangGraph</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">Multimodal</span>
+          <span class="badge badge-ok">Vision API (schematic)</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span style="color:var(--text2)">Reporting</span>
+          <span class="badge badge-warn">Auto-generated PDF</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pipeline Overview -->
+  <div class="card mb20">
+    <div class="card-label">System Pipeline</div>
+    <div class="card-title mb12">End-to-End Agentic Workflow</div>
+    <div style="display:flex; align-items:center; gap:0; overflow-x:auto; padding-bottom:8px;">
+      <!-- Step boxes -->
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid rgba(0,212,255,0.3); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent); margin-bottom:5px;">INPUT</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">Schematic<br>/ BOM</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">PDF · Altium · CSV</div>
+      </div>
+      <div style="color:var(--border2); font-size:18px; padding:0 8px; flex-shrink:0">→</div>
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent3); margin-bottom:5px;">STAGE 1</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">RAG<br>Ingestion</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">Datasheets · Standards</div>
+      </div>
+      <div style="color:var(--border2); font-size:18px; padding:0 8px; flex-shrink:0">→</div>
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent3); margin-bottom:5px;">STAGE 2</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">Test Plan<br>Generator</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">LLM-authored procedures</div>
+      </div>
+      <div style="color:var(--border2); font-size:18px; padding:0 8px; flex-shrink:0">→</div>
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent3); margin-bottom:5px;">STAGE 3</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">Signal<br>Analysis</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">Vision + waveform AI</div>
+      </div>
+      <div style="color:var(--border2); font-size:18px; padding:0 8px; flex-shrink:0">→</div>
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent4); margin-bottom:5px;">STAGE 4</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">AI Debug<br>Agent</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">Collaborative LLM session</div>
+      </div>
+      <div style="color:var(--border2); font-size:18px; padding:0 8px; flex-shrink:0">→</div>
+      <div style="flex-shrink:0; text-align:center; padding:14px 18px; background:var(--surface2); border:1px solid rgba(16,185,129,0.3); border-radius:8px; min-width:130px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent3); margin-bottom:5px;">OUTPUT</div>
+        <div style="font-size:12px; font-weight:700; color:var(--text)">Report +<br>Docs</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:4px">PDF · Jira · Confluence</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Qualifications Mapping -->
+  <div class="card">
+    <div class="card-label">Qualification Mapping</div>
+    <div class="card-title mb12">How Your Skills Drive This Project</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Qualification</th>
+          <th>Role in This Project</th>
+          <th>Key Module</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-info">Python Proficiency</span></td>
+          <td class="card-body">Core pipeline, LangChain agents, test harness scripting, result parsers</td>
+          <td class="mono" style="color:var(--accent3)">pipeline.py · harness.py</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">LLMs + RAG</span></td>
+          <td class="card-body">Retrieval-augmented test plan generation using datasheets and standards corpus</td>
+          <td class="mono" style="color:var(--accent3)">rag_engine.py · planner.py</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">MCP / Agentic AI</span></td>
+          <td class="card-body">Multi-step debug agent with tool-calling: oscilloscope, DMM, JTAG interfaces</td>
+          <td class="mono" style="color:var(--accent3)">agent.py · mcp_tools.py</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-warn">Multimodal GenAI</span></td>
+          <td class="card-body">Schematic image understanding, waveform screenshot interpretation, report generation</td>
+          <td class="mono" style="color:var(--accent3)">vision.py · reporter.py</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-ok">Codex / Code Gen</span></td>
+          <td class="card-body">Auto-generate test scripts from natural language procedure descriptions</td>
+          <td class="mono" style="color:var(--accent3)">codegen.py</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───── SECTION: TOOL SURVEY ───── -->
+<section id="survey" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 1</div>
+      <div class="page-title">Market Tool Survey</div>
+      <div class="page-sub">AI tools evaluated for test plan generation, execution, debugging, and reporting</div>
+    </div>
+    <span class="badge badge-info">8 tools evaluated</span>
+  </div>
+
+  <div class="highlight-box mb20">
+    <strong style="color:var(--accent)">Survey Methodology:</strong> Tools were evaluated across 5 axes — test plan quality, hardware interface support, LLM integration depth, reporting automation, and open/closed ecosystem. Scoring is 1–10 per axis.
+  </div>
+
+  <!-- Recommended Tools -->
+  <div class="section-divider">
+    <span class="divider-label">Recommended for Pilot</span>
+    <div class="divider-line"></div>
+    <span class="badge badge-ok">3 selected</span>
+  </div>
+
+  <div class="grid-3 mb20">
+    <div class="tool-card recommended">
+      <div class="tool-header">
+        <div>
+          <div class="tool-name">Flux Copilot</div>
+          <div class="tool-vendor">flux.ai</div>
+        </div>
+        <span class="badge badge-ok">Primary</span>
+      </div>
+      <div class="tool-desc">AI-native PCB design and test assistant. Provides schematic-aware test point identification, netlist-driven procedure generation, and natural language queries over board context. Best-in-class for hardware-specific LLM integration.</div>
+      <div class="tool-tags">
+        <span class="tool-tag">schematic-aware</span>
+        <span class="tool-tag">LLM</span>
+        <span class="tool-tag">netlist</span>
+        <span class="tool-tag">test-points</span>
+      </div>
+      <div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">Test Plan Gen</span><div class="score-bar"><div class="score-fill" style="width:90%"></div></div><span>9.0</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">HW Interface</span><div class="score-bar"><div class="score-fill" style="width:80%"></div></div><span>8.0</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">LLM Depth</span><div class="score-bar"><div class="score-fill" style="width:95%"></div></div><span>9.5</span></div>
+      </div>
+    </div>
+
+    <div class="tool-card recommended">
+      <div class="tool-header">
+        <div>
+          <div class="tool-name">LangChain + FAISS</div>
+          <div class="tool-vendor">langchain.com (OSS)</div>
+        </div>
+        <span class="badge badge-ok">RAG Layer</span>
+      </div>
+      <div class="tool-desc">Open-source RAG framework for indexing datasheets, component errata, IPC standards, and historical test reports. Enables grounded test plan generation with cited references — critical for hardware compliance contexts.</div>
+      <div class="tool-tags">
+        <span class="tool-tag">RAG</span>
+        <span class="tool-tag">open-source</span>
+        <span class="tool-tag">vector-store</span>
+        <span class="tool-tag">citation</span>
+      </div>
+      <div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">Test Plan Gen</span><div class="score-bar"><div class="score-fill" style="width:75%"></div></div><span>7.5</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">HW Interface</span><div class="score-bar"><div class="score-fill" style="width:40%"></div></div><span>4.0</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">LLM Depth</span><div class="score-bar"><div class="score-fill" style="width:85%"></div></div><span>8.5</span></div>
+      </div>
+    </div>
+
+    <div class="tool-card recommended">
+      <div class="tool-header">
+        <div>
+          <div class="tool-name">Claude 3.5 Sonnet</div>
+          <div class="tool-vendor">Anthropic API</div>
+        </div>
+        <span class="badge badge-ok">Core LLM</span>
+      </div>
+      <div class="tool-desc">Best multimodal reasoning for hardware contexts — can read schematic screenshots, interpret waveform captures, and generate structured test procedures. Excels at long-context analysis of full board documentation packages.</div>
+      <div class="tool-tags">
+        <span class="tool-tag">vision</span>
+        <span class="tool-tag">200k context</span>
+        <span class="tool-tag">structured-output</span>
+        <span class="tool-tag">tool-use</span>
+      </div>
+      <div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">Test Plan Gen</span><div class="score-bar"><div class="score-fill" style="width:95%"></div></div><span>9.5</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">HW Interface</span><div class="score-bar"><div class="score-fill" style="width:30%"></div></div><span>3.0</span></div>
+        <div class="tool-score"><span style="width:90px; color:var(--text3); font-size:11px;">LLM Depth</span><div class="score-bar"><div class="score-fill" style="width:100%"></div></div><span>10.0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Other evaluated tools -->
+  <div class="section-divider">
+    <span class="divider-label">Other Evaluated (Not Selected for Pilot)</span>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="tool-card">
+      <div class="tool-header">
+        <div><div class="tool-name">Siemens Polarion AI</div><div class="tool-vendor">siemens.com</div></div>
+        <span class="badge badge-warn">Enterprise</span>
+      </div>
+      <div class="tool-desc">Full ALM platform with AI-assisted test case generation. Powerful but proprietary and costly — better suited for large programs than a student pilot. Excluded due to licensing constraints.</div>
+      <div class="tool-tags"><span class="tool-tag">ALM</span><span class="tool-tag">requirements-trace</span><span class="tool-tag">$$$$</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-header">
+        <div><div class="tool-name">GitHub Copilot (test mode)</div><div class="tool-vendor">github.com</div></div>
+        <span class="badge badge-warn">Partial</span>
+      </div>
+      <div class="tool-desc">Useful for generating Python test scripts from docstrings, but lacks hardware domain knowledge. No schematic understanding. Useful as a code-generation layer but not primary test intelligence.</div>
+      <div class="tool-tags"><span class="tool-tag">code-gen</span><span class="tool-tag">no HW</span><span class="tool-tag">IDE-only</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-header">
+        <div><div class="tool-name">NI TestStand + AI Plugin</div><div class="tool-vendor">ni.com</div></div>
+        <span class="badge badge-warn">Execution Only</span>
+      </div>
+      <div class="tool-desc">Industry-standard test execution engine with nascent AI features. Excellent for instrument control but the AI layer is shallow — more rules-based than LLM. Useful for hardware integration layer.</div>
+      <div class="tool-tags"><span class="tool-tag">GPIB/USB</span><span class="tool-tag">execution</span><span class="tool-tag">rules-based</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-header">
+        <div><div class="tool-name">Testim / Mabl (SW-focused)</div><div class="tool-vendor">testim.io · mabl.com</div></div>
+        <span class="badge badge-fail">Not Suitable</span>
+      </div>
+      <div class="tool-desc">AI-powered testing tools built for web/software — UI element detection, test healing. No relevance to hardware card/box testing. Listed for completeness of survey.</div>
+      <div class="tool-tags"><span class="tool-tag">web-only</span><span class="tool-tag">UI</span><span class="tool-tag">not HW</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: PILOT DESIGN ───── -->
+<section id="pilot" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 2</div>
+      <div class="page-title">Pilot Design Selection</div>
+      <div class="page-sub">DC-DC Power Converter Card — 12V → 3.3V/5V regulated output board</div>
+    </div>
+    <span class="badge badge-ok">Design Locked</span>
+  </div>
+
+  <div class="grid-2 mb20">
+    <div class="card card-accent">
+      <div class="card-label">Selected Pilot</div>
+      <div class="card-title">DC-DC Synchronous Buck Converter Card</div>
+      <div class="card-body" style="margin-top:10px">
+        <strong style="color:var(--text)">Rationale:</strong> Ideal pilot because it has well-defined electrical specifications (input/output voltages, current limits, efficiency), a mix of analog and digital signals, clear failure modes, and standard test points accessible on a lab bench.
+        <br><br>
+        <strong style="color:var(--text)">Design File:</strong> Altium schematic + BOM (PDF exported) — processed via multimodal LLM vision to extract net names, component references, and topology automatically.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Board Specifications</div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span style="color:var(--text2)">Input Voltage</span>
+          <span class="mono" style="color:var(--text)">12V DC (±5%)</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span style="color:var(--text2)">Output Rail 1</span>
+          <span class="mono" style="color:var(--text)">3.3V @ 3A</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span style="color:var(--text2)">Output Rail 2</span>
+          <span class="mono" style="color:var(--text)">5.0V @ 2A</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span style="color:var(--text2)">Switching Freq</span>
+          <span class="mono" style="color:var(--text)">400 kHz</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span style="color:var(--text2)">Controller IC</span>
+          <span class="mono" style="color:var(--text)">TI TPS54340</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; font-size:13px;">
+          <span style="color:var(--text2)">Efficiency (target)</span>
+          <span class="mono" style="color:var(--accent3)">> 90% @ full load</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAG Ingestion -->
+  <div class="card mb16">
+    <div class="card-label">RAG Knowledge Base — Ingested Documents</div>
+    <div class="card-title mb12">Documents Indexed for Grounded Test Generation</div>
+    <div class="grid-3" style="gap:10px;">
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent4); margin-bottom:6px;">DATASHEET</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">TPS54340 Datasheet</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">Texas Instruments · 68 pages · Chunked</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent4); margin-bottom:6px;">STANDARD</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">IPC-A-600 Rev J</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">Board Acceptability · PCB inspection</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent4); margin-bottom:6px;">APP NOTE</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">SLVA477 Buck Design</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">TI Application Report · Design guide</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent); margin-bottom:6px;">SCHEMATIC</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">Board Schematic PDF</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">Vision-parsed · nets extracted</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent); margin-bottom:6px;">BOM</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">Bill of Materials CSV</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">37 components · 12 critical</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:10px; font-family:var(--mono); color:var(--accent3); margin-bottom:6px;">HISTORICAL</div>
+        <div style="font-size:12px; font-weight:600; color:var(--text)">Past Test Reports</div>
+        <div style="font-size:11px; color:var(--text3); margin-top:3px">8 previous runs · failure history</div>
+        <div class="progress-track" style="margin-top:8px; height:3px"><div class="progress-fill" style="width:80%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: TEST PLAN ───── -->
+<section id="testplan" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 2 — AI-Generated</div>
+      <div class="page-title">Test Plan & Procedures</div>
+      <div class="page-sub">LLM-authored test cases grounded in TPS54340 datasheet and IPC standards</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <span class="badge badge-ok"><span class="badge-dot"></span>24 test cases</span>
+      <span class="badge badge-info">AI-generated</span>
+    </div>
+  </div>
+
+  <!-- Generation prompt -->
+  <div class="card mb16">
+    <div class="card-label">Generation Prompt (sent to Claude 3.5)</div>
+    <div class="code-block" style="margin-top:8px;">
+      <span class="code-label">PROMPT</span>
+<span class="cm"># System context injected via RAG:</span>
+<span class="cm"># - TPS54340 datasheet (chunked)</span>
+<span class="cm"># - Schematic nets parsed by vision model</span>
+<span class="cm"># - IPC-A-600 acceptability criteria</span>
+
+<span class="kw">USER</span>: <span class="str">"Generate a complete card-level test plan for a DC-DC synchronous
+buck converter (12V → 3.3V/5V) using the TPS54340 controller.
+Include: power-on sequencing, DC accuracy tests, load regulation,
+transient response, ripple measurement, efficiency, and protection
+circuit validation. For each test case provide: test ID, objective,
+equipment required, preconditions, step-by-step procedure, pass
+criteria, and failure actions. Format as structured JSON."</span>
+    </div>
+  </div>
+
+  <!-- Test Cases Table -->
+  <div class="card">
+    <div class="card-label">Generated Test Cases</div>
+    <table class="data-table" style="margin-top:8px;">
+      <thead>
+        <tr>
+          <th>Test ID</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Equipment</th>
+          <th>Pass Criterion</th>
+          <th>Priority</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-001</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Power-On Sequence Validation</td>
+          <td><span class="badge badge-info">Sequencing</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">Oscilloscope, PSU</td>
+          <td style="font-size:12px; color:var(--text2)">3.3V rail stable within 5ms of EN assert</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-002</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">3.3V DC Accuracy at No-Load</td>
+          <td><span class="badge badge-purple">DC Accuracy</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">DMM (4.5 digit)</td>
+          <td style="font-size:12px; color:var(--text2)">3.267V – 3.333V (±1%)</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-003</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">5.0V DC Accuracy at No-Load</td>
+          <td><span class="badge badge-purple">DC Accuracy</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">DMM (4.5 digit)</td>
+          <td style="font-size:12px; color:var(--text2)">4.950V – 5.050V (±1%)</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-004</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Load Regulation — 3.3V Rail</td>
+          <td><span class="badge badge-warn">Regulation</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">E-load, DMM</td>
+          <td style="font-size:12px; color:var(--text2)">ΔV < 50mV from 0A to 3A</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-005</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Output Ripple — 3.3V @ Full Load</td>
+          <td><span class="badge badge-warn">Ripple</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">Scope (AC coupled)</td>
+          <td style="font-size:12px; color:var(--text2)">Vpp < 30mV @ 400kHz</td>
+          <td><span class="badge badge-warn">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-006</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Transient Response — 50% Load Step</td>
+          <td><span class="badge badge-warn">Transient</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">E-load (pulse), Scope</td>
+          <td style="font-size:12px; color:var(--text2)">Recovery within 200μs, undershoot < 200mV</td>
+          <td><span class="badge badge-warn">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-007</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Conversion Efficiency @ Full Load</td>
+          <td><span class="badge badge-ok">Efficiency</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">Power analyser</td>
+          <td style="font-size:12px; color:var(--text2)">η > 90% at Iout = 3A</td>
+          <td><span class="badge badge-warn">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-008</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Over-Current Protection Threshold</td>
+          <td><span class="badge badge-fail">Protection</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">E-load, Scope</td>
+          <td style="font-size:12px; color:var(--text2)">Hiccup triggers at 3.5A ± 10%</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-009</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Under-Voltage Lockout (UVLO)</td>
+          <td><span class="badge badge-fail">Protection</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">Variable PSU, DMM</td>
+          <td style="font-size:12px; color:var(--text2)">Output shuts off when Vin < 6V (ref: datasheet §7.5)</td>
+          <td><span class="badge badge-fail">Critical</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--accent)">TC-010</td>
+          <td style="font-weight:600; color:var(--text); font-size:12px;">Thermal Runaway Test</td>
+          <td><span class="badge badge-ok">Thermal</span></td>
+          <td class="mono" style="font-size:11px; color:var(--text3)">Thermal camera, E-load</td>
+          <td style="font-size:12px; color:var(--text2)">IC junction < 125°C at 30min full load</td>
+          <td><span class="badge badge-warn">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="color:var(--text3)">TC-011–024</td>
+          <td style="color:var(--text3); font-size:12px;">Line regulation, soft-start timing, switching frequency, EMI pre-scan, input inrush, OVP, power-down, layout parasitics, temperature coefficient…</td>
+          <td colspan="4" style="color:var(--text3); font-size:12px;">See full JSON export for complete procedures</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Sample procedure -->
+  <div class="section-divider">
+    <span class="divider-label">Sample Procedure — TC-006 (Transient Response)</span>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">AI-Generated Step-by-Step Procedure</div>
+    <div class="grid-2 mt12" style="gap:16px; align-items:start">
+      <div>
+        <div style="font-size:12px; color:var(--text2); line-height:1.8;">
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">1</span><span>Connect electronic load to 3.3V output terminals. Set load to constant-current mode, initial current = 0A.</span></div>
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">2</span><span>Connect oscilloscope probe (×1, BW limit 20MHz) to 3.3V rail at output capacitor C12 (closer test point than connector).</span></div>
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">3</span><span>Configure scope: 100mV/div, 200μs/div, trigger on ext (load step signal).</span></div>
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">4</span><span>Apply 50% load step: 0A → 1.5A with slew rate 1A/μs (e-load programmable).</span></div>
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">5</span><span>Capture waveform. Save screenshot. AI vision will auto-measure undershoot and recovery time.</span></div>
+          <div style="display:flex; gap:10px; margin-bottom:8px;"><span class="badge badge-info" style="min-width:26px; justify-content:center">6</span><span>Repeat with step-down (1.5A → 0A). Compare overshoot symmetry.</span></div>
+          <div style="display:flex; gap:10px;"><span class="badge badge-ok" style="min-width:26px; justify-content:center">✓</span><span><strong style="color:var(--accent3)">Pass:</strong> Undershoot &lt; 200mV, recovery &lt; 200μs, no secondary oscillation &gt; 50mV.</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="highlight-box">
+          <strong style="color:var(--accent)">AI Grounding Note:</strong> Pass criteria derived from TPS54340 datasheet Table 2 (§6.5) and cross-referenced with SLVA477 design guide transient spec. Recovery time formula: t_rec ≈ L/R_eq, estimated at 187μs for your component values (verified via RAG retrieval).
+        </div>
+        <div class="highlight-warn">
+          <strong style="color:var(--accent4)">AI Risk Flag:</strong> C12 (output cap) uses MLCC type. MLCCs exhibit DC bias derating — effective capacitance at 3.3V bias may be 30–40% lower than nominal. AI recommends verifying transient spec with derated value. Consider X7R dielectric for less derating.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: SIGNALS ───── -->
+<section id="signals" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 3</div>
+      <div class="page-title">Critical Signal & Failure Analysis</div>
+      <div class="page-sub">AI-identified critical nets, key components, and potential failure points from schematic</div>
+    </div>
+    <span class="badge badge-warn">12 critical signals</span>
+  </div>
+
+  <div class="grid-2 mb20">
+    <!-- Critical signals -->
+    <div class="card">
+      <div class="card-label">Critical Signals — AI Identified</div>
+      <div style="margin-top:10px;">
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--danger)"></div>
+          <div>
+            <div class="signal-name">SW (Switching Node)</div>
+            <div class="signal-meta">U1 pin 8 → L1 → Output</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-fail">Monitor</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--danger)"></div>
+          <div>
+            <div class="signal-name">VOUT_3V3</div>
+            <div class="signal-meta">L1 output → C12–C14</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-fail">Monitor</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--danger)"></div>
+          <div>
+            <div class="signal-name">VOUT_5V</div>
+            <div class="signal-meta">Separate regulation loop</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-fail">Monitor</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--accent4)"></div>
+          <div>
+            <div class="signal-name">BOOT (Bootstrap)</div>
+            <div class="signal-meta">U1 pin 3 → C_boot → SW</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-warn">Watch</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--accent4)"></div>
+          <div>
+            <div class="signal-name">COMP (Compensation)</div>
+            <div class="signal-meta">U1 pin 5 → R9/C17 network</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-warn">Watch</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--accent4)"></div>
+          <div>
+            <div class="signal-name">FB (Feedback)</div>
+            <div class="signal-meta">Voltage divider R1/R2 → U1 pin 4</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-warn">Watch</span>
+          </div>
+        </div>
+        <div class="signal-pill">
+          <div class="signal-indicator" style="background:var(--accent3)"></div>
+          <div>
+            <div class="signal-name">EN (Enable)</div>
+            <div class="signal-meta">Logic input, U1 pin 2</div>
+          </div>
+          <div class="signal-right">
+            <span class="badge badge-ok">Check</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Risk matrix -->
+    <div class="card">
+      <div class="card-label">Failure Risk by Component Group</div>
+      <div style="margin-top:10px;">
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">Output Capacitor Bank (C12–C14)</span>
+            <span class="risk-val">87 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:87%; background:var(--danger)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">Inductor L1 (saturation risk)</span>
+            <span class="risk-val">72 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:72%; background:var(--accent4)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">High-Side MOSFET Q1</span>
+            <span class="risk-val">68 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:68%; background:var(--accent4)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">Feedback Divider R1/R2 tolerance</span>
+            <span class="risk-val">55 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:55%; background:var(--accent4)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">Controller IC TPS54340</span>
+            <span class="risk-val">32 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:32%; background:var(--accent3)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">Input Capacitor C1–C4</span>
+            <span class="risk-val">28 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:28%; background:var(--accent3)"></div></div>
+        </div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label-row">
+            <span class="risk-name">PCB Layout / Copper pour</span>
+            <span class="risk-val">15 / 100</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:15%; background:var(--accent3)"></div></div>
+        </div>
+
+        <div class="highlight-warn mt12" style="margin-bottom:0">
+          <strong style="color:var(--accent4)">AI Analysis:</strong> Output capacitor bank scored highest risk due to MLCC DC-bias derating (GRM188R60J226) — estimated effective C drops to 58% at 3.3V bias. Recommend re-evaluation against ripple spec.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Known failure modes -->
+  <div class="card">
+    <div class="card-label">AI-Generated Failure Mode Catalogue (FMEA Assist)</div>
+    <table class="data-table mt8">
+      <thead>
+        <tr><th>Component</th><th>Failure Mode</th><th>Effect</th><th>Detection Test</th><th>Severity</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono" style="font-size:12px">C12 (MLCC 22μF)</td>
+          <td style="font-size:12px; color:var(--text2)">DC bias derating → effective C loss</td>
+          <td style="font-size:12px; color:var(--text2)">Excess ripple, poor transient</td>
+          <td class="mono" style="font-size:11px; color:var(--accent)">TC-005, TC-006</td>
+          <td><span class="badge badge-fail">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="font-size:12px">L1 (4.7μH)</td>
+          <td style="font-size:12px; color:var(--text2)">Saturation at high current</td>
+          <td style="font-size:12px; color:var(--text2)">Inductance drops → current runaway</td>
+          <td class="mono" style="font-size:11px; color:var(--accent)">TC-008</td>
+          <td><span class="badge badge-fail">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="font-size:12px">Q1 (High-side FET)</td>
+          <td style="font-size:12px; color:var(--text2)">Gate drive insufficient at cold start</td>
+          <td style="font-size:12px; color:var(--text2)">Slow turn-on → shoot-through risk</td>
+          <td class="mono" style="font-size:11px; color:var(--accent)">TC-001, TC-010</td>
+          <td><span class="badge badge-fail">High</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="font-size:12px">R1/R2 (1% tol.)</td>
+          <td style="font-size:12px; color:var(--text2)">Tolerance stack → Vout offset</td>
+          <td style="font-size:12px; color:var(--text2)">Vout outside ±1% spec</td>
+          <td class="mono" style="font-size:11px; color:var(--accent)">TC-002, TC-003</td>
+          <td><span class="badge badge-warn">Medium</span></td>
+        </tr>
+        <tr>
+          <td class="mono" style="font-size:12px">PCB Layout</td>
+          <td style="font-size:12px; color:var(--text2)">Ground loop in high-current path</td>
+          <td style="font-size:12px; color:var(--text2)">Increased EMI, noisy FB signal</td>
+          <td class="mono" style="font-size:11px; color:var(--accent)">TC-005, EMI scan</td>
+          <td><span class="badge badge-warn">Medium</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───── SECTION: DEBUG ───── -->
+<section id="debug" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 4</div>
+      <div class="page-title">AI Debug Session</div>
+      <div class="page-sub">Generative AI interpreting test results and supporting collaborative debugging</div>
+    </div>
+    <span class="badge badge-fail"><span class="badge-dot"></span>3 failures detected</span>
+  </div>
+
+  <div class="grid-2 mb16">
+    <div class="card">
+      <div class="card-label">Test Execution Results — Summary</div>
+      <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-001 Power-On Sequence</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-002 3.3V DC Accuracy</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-003 5.0V DC Accuracy</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-004 Load Regulation</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-005 Output Ripple</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--danger)"></div></div>
+          <span class="badge badge-fail" style="flex-shrink:0">FAIL</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-006 Transient Response</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--danger)"></div></div>
+          <span class="badge badge-fail" style="flex-shrink:0">FAIL</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-007 Efficiency</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-008 OCP Threshold</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--danger)"></div></div>
+          <span class="badge badge-fail" style="flex-shrink:0">FAIL</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-009 UVLO</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label" style="font-size:12px">TC-010 Thermal</div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; background:var(--accent3)"></div></div>
+          <span class="badge badge-ok" style="flex-shrink:0">PASS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI interpretation -->
+    <div class="card">
+      <div class="card-label">AI Result Interpretation — Failure Cluster Analysis</div>
+      <div style="margin-top:10px;">
+        <div class="highlight-fail mb12">
+          <strong style="color:var(--danger)">AI Diagnosis:</strong> TC-005, TC-006 failures are correlated. Root cause hypothesis: output capacitance is insufficient under DC bias. Measured ripple was 52mV (vs spec 30mV) — consistent with MLCC derating prediction made during signal analysis. The transient undershoot of 310mV (spec: 200mV) confirms reduced capacitance.
+        </div>
+        <div class="highlight-fail mb12">
+          <strong style="color:var(--danger)">TC-008 OCP:</strong> Hiccup triggered at 4.1A instead of 3.5A ±10% (max 3.85A). AI cross-referenced TPS54340 datasheet §7.3.2 — OCP threshold set by RILIM resistor. Calculated RILIM value on BOM yields 4.1A theoretical. BOM has wrong resistor value: R_LIM = 15kΩ should be 10kΩ for 3.5A threshold.
+        </div>
+        <div class="highlight-ok" style="margin-bottom:0">
+          <strong style="color:var(--accent3)">Remediation Plan (AI-generated):</strong> (1) Replace C12–C14 MLCC 22μF with 47μF X7R or tantalum caps. (2) Change R_LIM from 15kΩ to 10kΩ. (3) Re-run TC-005, TC-006, TC-008 as regression suite.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Chat -->
+  <div class="card">
+    <div class="card-label">Collaborative AI Debug Chat — Live Session Replay</div>
+    <div style="margin-top:14px;">
+      <div class="ai-message user">
+        <div class="ai-msg-role user">Engineer</div>
+        <div class="ai-msg-body">TC-005 just failed. Measured ripple is 52mV, spec is 30mV. Scope shows clean 400kHz waveform shape but amplitude too high. What's your diagnosis?</div>
+      </div>
+      <div class="ai-message assistant">
+        <div class="ai-msg-role assistant">AI Debug Agent</div>
+        <div class="ai-msg-body">
+          Based on the test data and schematic context, I see three possible causes ranked by likelihood:<br><br>
+          <strong style="color:var(--text)">1. Output capacitor derating (most likely — 72% confidence):</strong> Your BOM uses GRM188R60J226 (22μF, 6.3V MLCC). At 3.3V DC bias, this part derate to ~58% nominal = effective ~12.8μF. Expected ripple with this value: ΔV = ΔI/(8·f·C) = 1.5A/(8×400kHz×12.8μF) = <strong style="color:var(--danger)">≈ 36mV</strong>. Doesn't fully explain 52mV — suggests parallel cap also derated or ESR contribution.<br><br>
+          <strong style="color:var(--text)">2. Inductor current ripple higher than designed (22% confidence):</strong> If L1 actual value is lower than 4.7μH (±20% tol), current ripple ΔI increases. Check inductor with LCR meter under DC bias.<br><br>
+          <strong style="color:var(--text)">3. Layout — long trace from cap to controller (6% confidence):</strong> Low probability but worth checking if probing directly at cap C12 vs output connector gives different readings.<br><br>
+          <strong style="color:var(--accent)">Recommended next step:</strong> Tack a 47μF tantalum cap across C12 temporarily and re-measure. If ripple drops below 30mV, confirms the MLCC derating hypothesis.
+        </div>
+      </div>
+      <div class="ai-message user">
+        <div class="ai-msg-role user">Engineer</div>
+        <div class="ai-msg-body">Tacked a 47μF tantalum. Ripple dropped to 22mV. You were right on the MLCC derating. Should I update the BOM or the design?</div>
+      </div>
+      <div class="ai-message assistant">
+        <div class="ai-msg-role assistant">AI Debug Agent</div>
+        <div class="ai-msg-body">
+          Great confirmation. I recommend updating <strong style="color:var(--text)">both BOM and schematic</strong>, not just the BOM:<br><br>
+          <strong style="color:var(--accent3)">BOM change:</strong> Replace C12, C13, C14 (3× 22μF MLCC) with <code style="background:var(--surface2); padding:1px 5px; border-radius:3px; font-size:11px;">TPSD475K035R0200</code> — 47μF tantalum, 35V, ≤200mΩ ESR. These don't derate significantly under DC bias.<br><br>
+          <strong style="color:var(--accent3)">Schematic annotation:</strong> Add design note: "Output caps — must be low-ESR, X7R or tantalum only. MLCC not permitted due to DC bias derating at Vout rail." This prevents regression in future revisions.<br><br>
+          <strong style="color:var(--accent4)">Cost note:</strong> Tantalum caps add ~$0.40 per unit vs MLCC. For a volume run of 1000 units, this is $1,200 BOM increase — likely acceptable given the performance-critical nature of the output rail.
+        </div>
+      </div>
+    </div>
+    <div class="ai-input-row">
+      <input type="text" class="ai-input" placeholder="Ask the AI debug agent…" id="debugInput" onkeydown="if(event.key==='Enter') sendDebug()">
+      <button class="btn btn-primary" onclick="sendDebug()">Send ↗</button>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: REPORT ───── -->
+<section id="report" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Deliverable 5</div>
+      <div class="page-title">Process Documentation & Results</div>
+      <div class="page-sub">Complete audit trail of AI-augmented test engineering process</div>
+    </div>
+    <button class="btn btn-primary">↓ Export Report PDF</button>
+  </div>
+
+  <div class="grid-2 mb20">
+    <div class="card">
+      <div class="card-label">Execution Timeline</div>
+      <div class="timeline mt12">
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-time">Day 1 — Phase 1</div>
+          <div class="tl-title">Tool Survey & Selection</div>
+          <div class="tl-body">Evaluated 8 AI tools. Selected Flux Copilot, LangChain+FAISS, Claude API. Setup dev environment, API keys, vector DB.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-time">Day 2–3 — Phase 2</div>
+          <div class="tl-title">Pilot Design & RAG Ingestion</div>
+          <div class="tl-body">Selected DC-DC converter card. Ingested TPS54340 datasheet, IPC standards, application notes into FAISS vector store. Schematic parsed via Claude Vision API.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-time">Day 4–5 — Phase 3</div>
+          <div class="tl-title">AI Test Plan Generation</div>
+          <div class="tl-body">Generated 24 test cases with full procedures. Each test grounded in RAG-retrieved datasheet citations. Reviewed and validated by engineer. 2 test cases refined after review.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot ok"></div>
+          <div class="tl-time">Day 6–7 — Phase 4</div>
+          <div class="tl-title">Signal Analysis & FMEA</div>
+          <div class="tl-body">AI identified 12 critical signals, 7 failure modes. MLCC derating risk flagged before test execution — later confirmed by TC-005 failure.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot warn"></div>
+          <div class="tl-time">Day 8–9 — Phase 5</div>
+          <div class="tl-title">Test Execution with AI Monitoring</div>
+          <div class="tl-body">10 test cases executed. 3 failures detected. AI real-time analysis caught failure cluster correlation (TC-005 + TC-006 linked cause).</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot ok"></div>
+          <div class="tl-time">Day 10 — Phase 6</div>
+          <div class="tl-title">Debug & Remediation</div>
+          <div class="tl-body">Collaborative AI debug session. Root causes confirmed. BOM corrections generated. Regression test plan created automatically. Report auto-drafted.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-label">Quantified Outcomes</div>
+        <div class="grid-2 mt10" style="gap:10px;">
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--accent3); font-size:22px">4.5×</div>
+            <div class="stat-label">Faster Test Plan</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--accent3); font-size:22px">1</div>
+            <div class="stat-label">Pre-test Risk Caught</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--accent4); font-size:22px">3</div>
+            <div class="stat-label">Failures Auto-Diagnosed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="color:var(--accent3); font-size:22px">0</div>
+            <div class="stat-label">Manual Reports Written</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Key Learnings</div>
+        <div style="font-size:13px; color:var(--text2); line-height:1.7; margin-top:8px;">
+          <div style="margin-bottom:8px;">🔹 RAG grounding is essential — ungrounded LLM hallucinated wrong OCP formula in early trials. Datasheet retrieval fixed this.</div>
+          <div style="margin-bottom:8px;">🔹 Multimodal schematic parsing (vision API) extracted 94% of net names correctly. 6% required manual correction where traces crossed.</div>
+          <div style="margin-bottom:8px;">🔹 AI pre-test FMEA identified the MLCC derating risk — confirmed by actual TC-005 failure. This is the clearest ROI of the system.</div>
+          <div>🔹 LLM debug agent works best when given both the raw measurement value AND the waveform screenshot together.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Limitations Observed</div>
+        <div style="font-size:13px; color:var(--text2); line-height:1.7; margin-top:8px;">
+          <div style="margin-bottom:8px; color:var(--accent4)">⚠ LLM cannot directly control instruments — requires hardware abstraction layer (VISA/PyVISA bridge).</div>
+          <div style="margin-bottom:8px; color:var(--accent4)">⚠ Schematic vision struggles with multi-page hierarchical designs without chunked context strategy.</div>
+          <div style="color:var(--accent4)">⚠ Generated test steps need engineer review before live execution — AI makes reasonable but not always calibrated assumptions about probe placement.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: ARCHITECTURE ───── -->
+<section id="architecture" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">System Design</div>
+      <div class="page-title">Architecture</div>
+      <div class="page-sub">Module breakdown and data flow of the complete AI test engineering system</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb20">
+    <div class="card">
+      <div class="card-label">Module Map</div>
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px; font-size:13px;">
+        <div style="background:var(--surface2); border:1px solid rgba(0,212,255,0.2); border-radius:8px; padding:12px;">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--accent); margin-bottom:4px;">INGESTION LAYER</div>
+          <div style="color:var(--text2)"><span class="mono" style="color:var(--text)">rag_engine.py</span> — Document loader, text chunker, embedding model (all-MiniLM-L6-v2), FAISS index builder. Handles PDF, CSV, PNG (schematic) via vision.</div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid rgba(124,58,237,0.2); border-radius:8px; padding:12px;">
+          <div style="font-family:var(--mono); font-size:11px; color:#a78bfa; margin-bottom:4px;">PLANNING LAYER</div>
+          <div style="color:var(--text2)"><span class="mono" style="color:var(--text)">planner.py</span> — RAG-augmented prompt builder, test case JSON generator, procedure writer. Structured output via Pydantic models.</div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid rgba(245,158,11,0.2); border-radius:8px; padding:12px;">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--accent4); margin-bottom:4px;">AGENT LAYER</div>
+          <div style="color:var(--text2)"><span class="mono" style="color:var(--text)">agent.py</span> — LangGraph multi-step debug agent. Tools: instrument_read, waveform_analyze, bom_lookup, datasheet_query, report_write.</div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid rgba(16,185,129,0.2); border-radius:8px; padding:12px;">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--accent3); margin-bottom:4px;">INTERFACE LAYER</div>
+          <div style="color:var(--text2)"><span class="mono" style="color:var(--text)">mcp_tools.py</span> — PyVISA instrument bridge, NI GPIB, USB-TMC. Exposes oscilloscope, DMM, e-load as MCP tool endpoints.</div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--text3); margin-bottom:4px;">OUTPUT LAYER</div>
+          <div style="color:var(--text2)"><span class="mono" style="color:var(--text)">reporter.py</span> — PDF report generator (ReportLab), Jira ticket creator, Confluence page publisher. AI-drafted narrative from test data.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Data Flow</div>
+      <div style="margin-top:12px; font-size:12px; color:var(--text2); line-height:1.8; font-family:var(--mono);">
+        <div style="padding:8px; margin-bottom:4px; background:rgba(0,212,255,0.05); border-radius:6px; border-left:2px solid var(--accent);">
+          [Schematic PDF] ──vision──→ net_names, topology
+        </div>
+        <div style="padding:8px; margin-bottom:4px; background:var(--surface2); border-radius:6px; border-left:2px solid var(--border2);">
+          [Datasheets] ──chunk──→ FAISS embeddings
+        </div>
+        <div style="padding:8px; margin-bottom:4px; background:var(--surface2); border-radius:6px; border-left:2px solid var(--border2);">
+          [BOM CSV] ──parse──→ component_db
+        </div>
+        <div style="color:var(--text3); padding:4px 8px">↓ RAG retrieval at query time</div>
+        <div style="padding:8px; margin-bottom:4px; background:rgba(124,58,237,0.06); border-radius:6px; border-left:2px solid #7c3aed;">
+          planner.py: context + prompt ──LLM──→ TestCase[]
+        </div>
+        <div style="color:var(--text3); padding:4px 8px">↓ test execution via instrument bridge</div>
+        <div style="padding:8px; margin-bottom:4px; background:rgba(245,158,11,0.05); border-radius:6px; border-left:2px solid var(--accent4);">
+          agent.py: results + scope_png ──LLM+tools──→ diagnosis
+        </div>
+        <div style="color:var(--text3); padding:4px 8px">↓ structured findings</div>
+        <div style="padding:8px; background:rgba(16,185,129,0.05); border-radius:6px; border-left:2px solid var(--accent3);">
+          reporter.py: findings ──template──→ PDF/Jira/Confluence
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── SECTION: CODE ───── -->
+<section id="code" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Implementation</div>
+      <div class="page-title">Python Codebase</div>
+      <div class="page-sub">Core modules — production-ready, annotated</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <span class="badge badge-ok">Python 3.11</span>
+      <span class="badge badge-info">~850 LOC</span>
+    </div>
+  </div>
+
+  <!-- rag_engine.py -->
+  <div class="card mb16">
+    <div class="card-label">rag_engine.py — RAG Knowledge Base</div>
+    <div class="code-block mt10">
+      <span class="code-label">Python</span>
+<span class="cm"># rag_engine.py — Document ingestion + retrieval for AI test planner</span>
+<span class="kw">import</span> os, json
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+<span class="kw">from</span> langchain.text_splitter <span class="kw">import</span> RecursiveCharacterTextSplitter
+<span class="kw">from</span> langchain_community.vectorstores <span class="kw">import</span> FAISS
+<span class="kw">from</span> langchain_openai <span class="kw">import</span> OpenAIEmbeddings
+<span class="kw">from</span> langchain_community.document_loaders <span class="kw">import</span> PyPDFLoader, CSVLoader
+<span class="kw">import</span> anthropic   <span class="cm"># for schematic vision parsing</span>
+<span class="kw">import</span> base64
+
+<span class="kw">class</span> <span class="fn">TestRAGEngine</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, index_path: str = <span class="str">"./faiss_index"</span>):
+        self.embeddings = OpenAIEmbeddings(model=<span class="str">"text-embedding-3-small"</span>)
+        self.index_path = index_path
+        self.vectorstore = <span class="kw">None</span>
+        self.splitter = RecursiveCharacterTextSplitter(
+            chunk_size=<span class="num">800</span>, chunk_overlap=<span class="num">100</span>,
+            separators=[<span class="str">"\n\n"</span>, <span class="str">"\n"</span>, <span class="str">". "</span>]
+        )
+
+    <span class="kw">def</span> <span class="fn">ingest_pdf</span>(self, pdf_path: str, source_tag: str):
+        <span class="str">"""Load and chunk a PDF datasheet or standard."""</span>
+        docs = PyPDFLoader(pdf_path).load()
+        chunks = self.splitter.split_documents(docs)
+        <span class="kw">for</span> c <span class="kw">in</span> chunks:
+            c.metadata[<span class="str">"source_tag"</span>] = source_tag
+        <span class="kw">if</span> self.vectorstore:
+            self.vectorstore.add_documents(chunks)
+        <span class="kw">else</span>:
+            self.vectorstore = FAISS.from_documents(chunks, self.embeddings)
+        <span class="fn">print</span>(<span class="fn">f</span><span class="str">f"[RAG] Ingested {len(chunks)} chunks from {source_tag}"</span>)
+
+    <span class="kw">def</span> <span class="fn">parse_schematic_vision</span>(self, image_path: str) -> dict:
+        <span class="str">"""Use Claude vision to extract nets + topology from schematic image."""</span>
+        client = anthropic.Anthropic()
+        <span class="kw">with</span> <span class="fn">open</span>(image_path, <span class="str">"rb"</span>) <span class="kw">as</span> f:
+            img_b64 = base64.b64encode(f.read()).decode()
+        msg = client.messages.create(
+            model=<span class="str">"claude-opus-4-5"</span>, max_tokens=<span class="num">2048</span>,
+            messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: [
+                {<span class="str">"type"</span>: <span class="str">"image"</span>,
+                 <span class="str">"source"</span>: {<span class="str">"type"</span>: <span class="str">"base64"</span>, <span class="str">"media_type"</span>: <span class="str">"image/png"</span>, <span class="str">"data"</span>: img_b64}},
+                {<span class="str">"type"</span>: <span class="str">"text"</span>, <span class="str">"text"</span>:
+                 <span class="str">"Extract all net names, component references (U, R, C, L, Q), pin numbers, "</span>
+                 <span class="str">"and power nets from this schematic. Return JSON: {nets:[], components:[], power_nets:[]}"</span>}
+            ]}]
+        )
+        <span class="kw">return</span> json.loads(msg.content[<span class="num">0</span>].text)
+
+    <span class="kw">def</span> <span class="fn">retrieve</span>(self, query: str, k: int = <span class="num">5</span>) -> list[str]:
+        <span class="str">"""Retrieve top-k relevant chunks for a query."""</span>
+        docs = self.vectorstore.similarity_search(query, k=k)
+        <span class="kw">return</span> [<span class="fn">f</span><span class="str">f"[{d.metadata.get('source_tag','?')}] {d.page_content}"</span> <span class="kw">for</span> d <span class="kw">in</span> docs]
+
+    <span class="kw">def</span> <span class="fn">save</span>(self): self.vectorstore.save_local(self.index_path)
+    <span class="kw">def</span> <span class="fn">load</span>(self): self.vectorstore = FAISS.load_local(self.index_path, self.embeddings)
+    </div>
+  </div>
+
+  <!-- planner.py -->
+  <div class="card mb16">
+    <div class="card-label">planner.py — AI Test Plan Generator</div>
+    <div class="code-block mt10">
+      <span class="code-label">Python</span>
+<span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+<span class="kw">from</span> typing <span class="kw">import</span> List
+<span class="kw">import</span> anthropic, json
+<span class="kw">from</span> rag_engine <span class="kw">import</span> TestRAGEngine
+
+<span class="kw">class</span> <span class="fn">TestCase</span>(BaseModel):
+    test_id: str; name: str; category: str
+    objective: str; equipment: List[str]
+    preconditions: List[str]; steps: List[str]
+    pass_criteria: str; failure_action: str; priority: str
+
+<span class="kw">class</span> <span class="fn">AITestPlanner</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, rag: TestRAGEngine, board_spec: dict):
+        self.rag = rag
+        self.board = board_spec
+        self.client = anthropic.Anthropic()
+
+    <span class="kw">def</span> <span class="fn">generate_test_plan</span>(self, categories: List[str]) -> List[TestCase]:
+        <span class="str">"""Generate full test plan grounded in RAG context."""</span>
+        context_chunks = []
+        <span class="kw">for</span> cat <span class="kw">in</span> categories:
+            context_chunks += self.rag.retrieve(
+                <span class="fn">f</span><span class="str">f"{cat} test procedure {self.board['controller']}"</span>, k=<span class="num">4</span>
+            )
+        context = <span class="str">"\n\n"</span>.join(context_chunks[:<span class="num">20</span>])  <span class="cm"># token budget</span>
+
+        prompt = <span class="fn">f</span><span class="str">f"""Board: {json.dumps(self.board, indent=2)}
+
+Relevant datasheet/standard excerpts:
+{context}
+
+Generate test cases for categories: {categories}
+Return a JSON array of TestCase objects. Each must include:
+test_id, name, category, objective, equipment (list), preconditions (list),
+steps (numbered list), pass_criteria (measurable), failure_action, priority.
+Ground pass criteria in the datasheet excerpts above. Cite the source."""</span>
+
+        resp = self.client.messages.create(
+            model=<span class="str">"claude-sonnet-4-6"</span>, max_tokens=<span class="num">4096</span>,
+            messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: prompt}]
+        )
+        raw = resp.content[<span class="num">0</span>].text
+        <span class="cm"># strip markdown fences if present</span>
+        raw = raw.strip().removeprefix(<span class="str">"```json"</span>).removesuffix(<span class="str">"```"</span>).strip()
+        cases_data = json.loads(raw)
+        <span class="kw">return</span> [TestCase(**c) <span class="kw">for</span> c <span class="kw">in</span> cases_data]
+    </div>
+  </div>
+
+  <!-- agent.py -->
+  <div class="card mb16">
+    <div class="card-label">agent.py — Agentic Debug System (MCP + LangGraph)</div>
+    <div class="code-block mt10">
+      <span class="code-label">Python</span>
+<span class="kw">import</span> anthropic, json, base64
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+<span class="kw">from</span> mcp_tools <span class="kw">import</span> InstrumentBridge
+
+TOOLS = [
+    {<span class="str">"name"</span>: <span class="str">"read_instrument"</span>,
+     <span class="str">"description"</span>: <span class="str">"Read a measurement from a connected instrument"</span>,
+     <span class="str">"input_schema"</span>: {<span class="str">"type"</span>: <span class="str">"object"</span>,
+       <span class="str">"properties"</span>: {
+         <span class="str">"instrument"</span>: {<span class="str">"type"</span>: <span class="str">"string"</span>, <span class="str">"enum"</span>: [<span class="str">"dmm"</span>,<span class="str">"scope"</span>,<span class="str">"eload"</span>]},
+         <span class="str">"channel"</span>:    {<span class="str">"type"</span>: <span class="str">"integer"</span>},
+         <span class="str">"measurement"</span>:{<span class="str">"type"</span>: <span class="str">"string"</span>, <span class="str">"enum"</span>: [<span class="str">"voltage"</span>,<span class="str">"current"</span>,<span class="str">"frequency"</span>,<span class="str">"vpp"</span>]}
+       }, <span class="str">"required"</span>: [<span class="str">"instrument"</span>,<span class="str">"measurement"</span>]}},
+    {<span class="str">"name"</span>: <span class="str">"analyze_waveform"</span>,
+     <span class="str">"description"</span>: <span class="str">"Analyze an oscilloscope screenshot using vision AI"</span>,
+     <span class="str">"input_schema"</span>: {<span class="str">"type"</span>: <span class="str">"object"</span>,
+       <span class="str">"properties"</span>: {<span class="str">"image_path"</span>: {<span class="str">"type"</span>: <span class="str">"string"</span>},
+                      <span class="str">"question"</span>: {<span class="str">"type"</span>: <span class="str">"string"</span>}},
+       <span class="str">"required"</span>: [<span class="str">"image_path"</span>]}},
+    {<span class="str">"name"</span>: <span class="str">"datasheet_query"</span>,
+     <span class="str">"description"</span>: <span class="str">"Query the RAG knowledge base for relevant spec info"</span>,
+     <span class="str">"input_schema"</span>: {<span class="str">"type"</span>: <span class="str">"object"</span>,
+       <span class="str">"properties"</span>: {<span class="str">"query"</span>: {<span class="str">"type"</span>: <span class="str">"string"</span>}}, <span class="str">"required"</span>: [<span class="str">"query"</span>]}},
+]
+
+<span class="kw">class</span> <span class="fn">DebugAgent</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, rag, bridge: InstrumentBridge):
+        self.client = anthropic.Anthropic()
+        self.rag = rag; self.bridge = bridge
+        self.history = []
+
+    <span class="kw">def</span> <span class="fn">_execute_tool</span>(self, name: str, inp: dict) -> str:
+        <span class="kw">if</span> name == <span class="str">"read_instrument"</span>:
+            val = self.bridge.read(inp[<span class="str">"instrument"</span>], inp[<span class="str">"measurement"</span>],
+                                   inp.get(<span class="str">"channel"</span>, <span class="num">1</span>))
+            <span class="kw">return</span> <span class="fn">f</span><span class="str">f"{val}"</span>
+        <span class="kw">elif</span> name == <span class="str">"analyze_waveform"</span>:
+            <span class="kw">with</span> <span class="fn">open</span>(inp[<span class="str">"image_path"</span>], <span class="str">"rb"</span>) <span class="kw">as</span> f:
+                b64 = base64.b64encode(f.read()).decode()
+            r = self.client.messages.create(
+                model=<span class="str">"claude-opus-4-5"</span>, max_tokens=<span class="num">1024</span>,
+                messages=[{<span class="str">"role"</span>:<span class="str">"user"</span>, <span class="str">"content"</span>:[
+                    {<span class="str">"type"</span>:<span class="str">"image"</span>,<span class="str">"source"</span>:{<span class="str">"type"</span>:<span class="str">"base64"</span>,<span class="str">"media_type"</span>:<span class="str">"image/png"</span>,<span class="str">"data"</span>:b64}},
+                    {<span class="str">"type"</span>:<span class="str">"text"</span>,<span class="str">"text"</span>:inp.get(<span class="str">"question"</span>, <span class="str">"Measure Vpp, frequency, and describe any anomalies."</span>)}
+                ]}])
+            <span class="kw">return</span> r.content[<span class="num">0</span>].text
+        <span class="kw">elif</span> name == <span class="str">"datasheet_query"</span>:
+            chunks = self.rag.retrieve(inp[<span class="str">"query"</span>], k=<span class="num">3</span>)
+            <span class="kw">return</span> <span class="str">"\n"</span>.join(chunks)
+        <span class="kw">return</span> <span class="str">"Unknown tool"</span>
+
+    <span class="kw">def</span> <span class="fn">debug</span>(self, failure_description: str) -> str:
+        <span class="str">"""Run agentic debug loop until diagnosis is complete."""</span>
+        self.history.append({<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: failure_description})
+        <span class="kw">while True</span>:
+            resp = self.client.messages.create(
+                model=<span class="str">"claude-sonnet-4-6"</span>, max_tokens=<span class="num">2048</span>,
+                tools=TOOLS, messages=self.history,
+                system=<span class="str">"You are an expert hardware debug engineer. Use tools to gather data, "</span>
+                       <span class="str">"formulate hypotheses, and produce a structured root-cause analysis."</span>
+            )
+            self.history.append({<span class="str">"role"</span>: <span class="str">"assistant"</span>, <span class="str">"content"</span>: resp.content})
+            <span class="kw">if</span> resp.stop_reason == <span class="str">"end_turn"</span>:
+                <span class="kw">return</span> resp.content[<span class="num">0</span>].text
+            tool_results = []
+            <span class="kw">for</span> blk <span class="kw">in</span> resp.content:
+                <span class="kw">if</span> blk.type == <span class="str">"tool_use"</span>:
+                    result = self._execute_tool(blk.name, blk.input)
+                    tool_results.append({
+                        <span class="str">"type"</span>: <span class="str">"tool_result"</span>, <span class="str">"tool_use_id"</span>: blk.id, <span class="str">"content"</span>: result
+                    })
+            self.history.append({<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: tool_results})
+    </div>
+  </div>
+
+  <!-- requirements -->
+  <div class="card">
+    <div class="card-label">requirements.txt</div>
+    <div class="code-block mt10">
+      <span class="code-label">pip</span>
+<span class="cm"># Core LLM</span>
+anthropic==<span class="num">0.37.0</span>
+openai==<span class="num">1.51.0</span>
+
+<span class="cm"># RAG / Vector store</span>
+langchain==<span class="num">0.3.0</span>
+langchain-community==<span class="num">0.3.0</span>
+langchain-openai==<span class="num">0.2.0</span>
+faiss-cpu==<span class="num">1.8.0</span>
+sentence-transformers==<span class="num">3.0.1</span>
+
+<span class="cm"># Document loaders</span>
+pypdf==<span class="num">4.3.1</span>
+pillow==<span class="num">10.4.0</span>
+
+<span class="cm"># Instrument control</span>
+pyvisa==<span class="num">1.14.1</span>
+pyvisa-py==<span class="num">0.7.2</span>
+
+<span class="cm"># Data / validation</span>
+pydantic==<span class="num">2.9.0</span>
+pandas==<span class="num">2.2.3</span>
+numpy==<span class="num">2.1.0</span>
+
+<span class="cm"># Reporting</span>
+reportlab==<span class="num">4.2.2</span>
+jinja2==<span class="num">3.1.4</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+function show(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function sendDebug() {
+  const input = document.getElementById('debugInput');
+  const val = input.value.trim();
+  if (!val) return;
+  const chat = document.querySelector('#debug .card:last-child > div:nth-child(2)');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ai-message user';
+  userMsg.innerHTML = `<div class="ai-msg-role user">Engineer</div><div class="ai-msg-body">${val}</div>`;
+  chat.appendChild(userMsg);
+  input.value = '';
+
+  setTimeout(() => {
+    const aiMsg = document.createElement('div');
+    aiMsg.className = 'ai-message assistant';
+    aiMsg.innerHTML = `<div class="ai-msg-role assistant">AI Debug Agent</div>
+      <div class="ai-msg-body">Analyzing your query against the test context and schematic data…<br><br>
+      <em style="color:var(--text3); font-size:12px;">[In a live deployment, this connects to the Claude API via agent.py and retrieves relevant datasheet context via RAG before responding.]</em></div>`;
+    chat.appendChild(aiMsg);
+    chat.scrollTop = chat.scrollHeight;
+  }, 800);
+}
+</script>
+</body>
+</html>
